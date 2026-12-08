@@ -793,28 +793,31 @@ export default function VendorAnalysisPage() {
                       <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 text-center">
                         <p className="text-xs text-slate-400">Store Visits Growth</p>
                         <p className="mt-2 text-2xl font-bold text-emerald-400">
-                          +{periodComparison?.visits_growth_percent}%
+                          {Number(periodComparison?.visits_growth_percent ?? 0) >= 0 ? "+" : ""}
+                          {periodComparison?.visits_growth_percent ?? 0}%
                         </p>
                         <p className="mt-1 text-[11px] text-slate-500">
-                          vs {periodComparison?.previous_period_visits} last period
+                          vs {periodComparison?.previous_period_visits ?? 0} last period
                         </p>
                       </div>
                       <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 text-center">
                         <p className="text-xs text-slate-400">Product Views Growth</p>
                         <p className="mt-2 text-2xl font-bold text-sky-400">
-                          +{periodComparison?.views_growth_percent}%
+                          {Number(periodComparison?.views_growth_percent ?? 0) >= 0 ? "+" : ""}
+                          {periodComparison?.views_growth_percent ?? 0}%
                         </p>
                         <p className="mt-1 text-[11px] text-slate-500">
-                          vs {periodComparison?.previous_period_views} last period
+                          vs {periodComparison?.previous_period_views ?? 0} last period
                         </p>
                       </div>
                       <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 text-center">
                         <p className="text-xs text-slate-400">Wishlist Saves Growth</p>
                         <p className="mt-2 text-2xl font-bold text-pink-400">
-                          +{periodComparison?.wishlist_growth_percent}%
+                          {Number(periodComparison?.wishlist_growth_percent ?? 0) >= 0 ? "+" : ""}
+                          {periodComparison?.wishlist_growth_percent ?? 0}%
                         </p>
                         <p className="mt-1 text-[11px] text-slate-500">
-                          vs {periodComparison?.previous_period_saves} last period
+                          vs {periodComparison?.previous_period_saves ?? 0} last period
                         </p>
                       </div>
                     </Panel>

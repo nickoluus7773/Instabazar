@@ -1,7 +1,7 @@
 from django.db import transaction
 from django.db.models import Q
 from rest_framework import status, viewsets
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied
@@ -29,7 +29,7 @@ class ProductViewSet(viewsets.ModelViewSet):
     serializer_class = ProductSerializer
 
     def get_permissions(self):
-        if self.action in ["list", "retrieve"]:
+        if self.action in ["list", "retrieve", "track_view", "track_dm_click"]:
             return [AllowAny()]
         return [IsAuthenticated()]
 
@@ -39,7 +39,7 @@ class ProductViewSet(viewsets.ModelViewSet):
         if self.action == "list":
             return queryset.filter(is_active=True, id__in=get_public_active_product_ids())
 
-        if self.action == "retrieve":
+        if self.action in ["retrieve", "track_view", "track_dm_click"]:
             if self.request.user.is_authenticated and hasattr(self.request.user, "vendor_profile"):
                 return queryset.filter(Q(is_active=True) | Q(vendor=self.request.user.vendor_profile))
             return queryset.filter(is_active=True, id__in=get_public_active_product_ids())
@@ -91,6 +91,22 @@ class ProductViewSet(viewsets.ModelViewSet):
             )
 
         serializer.save(vendor=vendor)
+
+    @action(detail=True, methods=["post"], url_path="track-view", permission_classes=[AllowAny])
+    def track_view(self, request, pk=None):
+        from vendor.models import ProductView
+        product = self.get_object()
+        viewer = request.user if request.user.is_authenticated else None
+        ProductView.objects.create(vendor=product.vendor, product=product, viewer=viewer)
+        return Response({"views": product.product_views.count()}, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["post"], url_path="track-dm-click", permission_classes=[AllowAny])
+    def track_dm_click(self, request, pk=None):
+        from vendor.models import InstagramDMClick
+        product = self.get_object()
+        viewer = request.user if request.user.is_authenticated else None
+        InstagramDMClick.objects.create(vendor=product.vendor, product=product, viewer=viewer)
+        return Response({"dm_clicks": product.dm_clicks.count()}, status=status.HTTP_201_CREATED)
 
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])

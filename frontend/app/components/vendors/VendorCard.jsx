@@ -17,6 +17,7 @@ const fallbackColors = [
 export default function VendorCard({ vendor, index = 0 }) {
   const { isLoggedIn, isVendor, roleResolved } = useAuth();
   const [imageFailed, setImageFailed] = useState(false);
+  const [followerCount, setFollowerCount] = useState(Number(vendor.follower_count ?? 0));
   const businessName = vendor.business_name || "Independent store";
   const imageSource = getLocalVendorImage(vendor) || vendor.logo_url;
   const fallbackClass = fallbackColors[index % fallbackColors.length];
@@ -74,7 +75,7 @@ export default function VendorCard({ vendor, index = 0 }) {
         <div className="mt-auto pt-4">
           <div className="flex items-center gap-4 border-t border-slate-100 pt-4 text-xs font-semibold text-slate-500">
             <span className="inline-flex items-center gap-1.5">
-              <Users size={15} className="text-fuchsia-500" /> {vendor.follower_count ?? 0} followers
+              <Users size={15} className="text-fuchsia-500" /> {followerCount} followers
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Package size={15} className="text-orange-500" /> {vendor.product_count ?? 0} products
@@ -88,7 +89,14 @@ export default function VendorCard({ vendor, index = 0 }) {
             >
               Explore shop <ArrowUpRight size={16} />
             </Link>
-            {showFollow && <FollowButton vendor={vendor} />}
+            {showFollow && (
+              <FollowButton
+                vendor={vendor}
+                onFollowChange={(nextFollowing) =>
+                  setFollowerCount((c) => Math.max(0, c + (nextFollowing ? 1 : -1)))
+                }
+              />
+            )}
           </div>
         </div>
       </div>

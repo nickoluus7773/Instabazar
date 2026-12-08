@@ -25,7 +25,7 @@
         <div className="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sticky top-24">
           <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
             <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <span>🏷️</span> Categories
+              Categories
             </h2>
             <span className="text-xs font-semibold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full">
               {categories.length + 1}
@@ -290,7 +290,7 @@
             <div className="relative mx-auto max-w-7xl px-6 py-12 sm:py-16">
               <div className="max-w-3xl">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-300 text-xs font-bold uppercase tracking-wider mb-4">
-                  <span>🛍️</span> Marketplace Directory
+                  Marketplace Directory
                 </div>
                 <h1 className="text-4xl font-black leading-tight tracking-tight sm:text-5xl lg:text-6xl text-white">
                   Explore Curated Finds
@@ -322,15 +322,12 @@
                     
                     {/* Search Input */}
                     <div className="relative flex-1">
-                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">
-                        🔍
-                      </span>
                       <input
                         type="text"
                         placeholder="Search products, brands, or categories..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full h-11 pl-10 pr-9 rounded-2xl bg-slate-50 border border-slate-200 focus:border-purple-500 focus:bg-white text-xs sm:text-sm text-slate-900 font-medium transition-all outline-none"
+                        className="w-full h-11 pl-4 pr-9 rounded-2xl bg-slate-50 border border-slate-200 focus:border-purple-500 focus:bg-white text-xs sm:text-sm text-slate-900 font-medium transition-all outline-none"
                       />
                       {searchQuery && (
                         <button
@@ -338,7 +335,7 @@
                           className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs bg-slate-200 hover:bg-slate-300 w-5 h-5 rounded-full flex items-center justify-center transition cursor-pointer"
                           title="Clear search"
                         >
-                          ✕
+                          ×
                         </button>
                       )}
                     </div>
@@ -350,7 +347,7 @@
                         onChange={(e) => setPriceRange(e.target.value)}
                         className="h-11 px-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:border-purple-500 focus:bg-white transition outline-none cursor-pointer"
                       >
-                        <option value="all">💰 All Prices</option>
+                        <option value="all">All Prices</option>
                         <option value="under500">Under ₹500</option>
                         <option value="500to1000">₹500 – ₹1,000</option>
                         <option value="1000to2000">₹1,000 – ₹2,000</option>
@@ -362,7 +359,7 @@
                         onChange={(e) => setSelectedCondition(e.target.value)}
                         className="h-11 px-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:border-purple-500 focus:bg-white transition outline-none cursor-pointer"
                       >
-                        <option value="all">✨ All Conditions</option>
+                        <option value="all">All Conditions</option>
                         {conditions.map((cond) => (
                           <option key={cond} value={cond}>
                             {cond}
@@ -375,7 +372,7 @@
                         onChange={(e) => setSortBy(e.target.value)}
                         className="h-11 px-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:border-purple-500 focus:bg-white transition outline-none cursor-pointer"
                       >
-                        <option value="default">🔃 Sort: Featured</option>
+                        <option value="default">Sort: Featured</option>
                         <option value="price-low">Price: Low to High</option>
                         <option value="price-high">Price: High to Low</option>
                         <option value="name-az">Name: A to Z</option>
@@ -386,7 +383,7 @@
                           onClick={resetAllFilters}
                           className="h-11 px-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 text-xs font-extrabold transition flex items-center justify-center gap-1 cursor-pointer"
                         >
-                          <span>↺</span> Reset
+                          Reset
                         </button>
                       )}
                     </div>
@@ -405,9 +402,6 @@
                 {/* Product Grid with proper gap and responsive columns */}
                 {filteredProducts.length === 0 ? (
                   <div className="text-center py-20 px-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs flex flex-col items-center justify-center">
-                    <div className="w-16 h-16 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center text-3xl mb-4">
-                      🔍
-                    </div>
                     <h3 className="text-xl font-bold text-slate-900">No Products Found</h3>
                     <p className="text-slate-500 text-sm mt-1 max-w-md">
                       We couldn't find any products matching your current search or filter criteria.

@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from django.db.models import Count, Q, Prefetch
 from decimal import Decimal, InvalidOperation
-from .models import Vendor, VendorFollow
+from .models import Vendor, VendorFollow, ProductView, StoreVisit, InstagramDMClick
 from .serializers import VendorSerializer, VendorDetailSerializer
 from products.models import Product, WishlistItem
 from subscriptions.services import (
@@ -62,6 +62,19 @@ def public_vendor_instagram_redirect(request, store_slug):
         )
 
     return redirect(f"https://www.instagram.com/{handle}/")
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def track_vendor_visit(request, store_slug):
+    vendor = get_object_or_404(
+        Vendor,
+        store_slug=store_slug,
+        verification_status="verified",
+    )
+    viewer = request.user if request.user.is_authenticated else None
+    StoreVisit.objects.create(vendor=vendor, viewer=viewer)
+    return Response({"visits": vendor.store_visits.count()}, status=status.HTTP_201_CREATED)
 
 
 class PublicVendorListView(viewsets.ReadOnlyModelViewSet):
@@ -163,7 +176,7 @@ class VendorViewSet(viewsets.ModelViewSet):
             "raw_active_products": raw_active,
             "plan_code": plan.code,
             "plan_name": plan.name,
-            "total_views": None,
+            "total_views": ProductView.objects.filter(vendor=vendor).count(),
             "total_favorites": total_favorites,
             "total_followers": follower_count,
             "follower_count": follower_count,
@@ -311,11 +324,28 @@ class VendorViewSet(viewsets.ModelViewSet):
         total_products = len(products_list)
         total_wishlist_saves = WishlistItem.objects.filter(product__vendor=vendor).count()
 
-        followers_count = vendor.customer_follows.count()
+        followers_count = vendor.customer_follows.filter(
+            customer__vendor_profile__isnull=True
+        ).count()
 
-        base_views = (total_wishlist_saves * 4) + (total_products * 12) + (followers_count * 5)
-        base_visits = (total_wishlist_saves * 3) + (followers_count * 4) + (total_products * 8)
-        base_dm_clicks = int(base_visits * 0.18) + (followers_count * 2)
+        from broadcasts.models import BroadcastClick, BroadcastRecipient
+        total_broadcast_clicks = BroadcastClick.objects.filter(
+            broadcast__vendor=vendor
+        ).count()
+        total_product_views = ProductView.objects.filter(vendor=vendor).count()
+        total_store_visits = StoreVisit.objects.filter(vendor=vendor).count()
+        total_dm_clicks = InstagramDMClick.objects.filter(vendor=vendor).count()
+
+        base_views = total_product_views
+        base_visits = total_store_visits
+        base_dm_clicks = total_dm_clicks + total_broadcast_clicks
+
+        views_by_product = dict(
+            ProductView.objects.filter(vendor=vendor)
+            .values("product_id")
+            .annotate(cnt=Count("id"))
+            .values_list("product_id", "cnt")
+        )
 
         latest_product = None
         if products_list:
@@ -330,10 +360,14 @@ class VendorViewSet(viewsets.ModelViewSet):
                 "category": p.category.categoryName if p.category else None,
                 "created_at": p.createdAt,
                 "wishlist_count": p.wishlist_count,
-                "views": max(p.wishlist_count * 4, 15),
+                "views": views_by_product.get(p.id, 0),
             }
 
-        sorted_by_wishlist = sorted(products_list, key=lambda x: x.wishlist_count, reverse=True)
+        sorted_by_wishlist = sorted(
+            products_list,
+            key=lambda x: (x.wishlist_count, views_by_product.get(x.id, 0)),
+            reverse=True,
+        )
         if plan_code == "free":
             top_products_limit = 3
         elif plan_code == "standard":
@@ -351,14 +385,16 @@ class VendorViewSet(viewsets.ModelViewSet):
                 "image": p.productImage.url if p.productImage else None,
                 "category": p.category.categoryName if p.category else None,
                 "wishlist_count": p.wishlist_count,
-                "views": max(p.wishlist_count * 4, 12),
+                "views": views_by_product.get(p.id, 0),
             }
             for p in top_products_slice
         ]
 
         recent_followers_data = None
         if plan_code in ["standard", "advanced"]:
-            recent_follows = vendor.customer_follows.select_related("customer").order_by("-created_at")[:8]
+            recent_follows = vendor.customer_follows.filter(
+                customer__vendor_profile__isnull=True
+            ).select_related("customer").order_by("-created_at")[:8]
             recent_followers_data = [
                 {
                     "id": f.id,
@@ -395,31 +431,78 @@ class VendorViewSet(viewsets.ModelViewSet):
         wishlist_additions_trend = None
         if trends_days:
             from datetime import timedelta
+            from django.db.models.functions import TruncDate
             from django.utils import timezone
-            now = timezone.now().date()
+            today = timezone.localdate()
+            start_date = today - timedelta(days=trends_days - 1)
             trend_charts = []
             wishlist_additions_trend = []
 
-            daily_views_avg = max(base_views / 30, 3)
-            daily_visits_avg = max(base_visits / 30, 2)
-            daily_saves_avg = max(total_wishlist_saves / 30, 1)
-            daily_dms_avg = max(base_dm_clicks / 30, 1)
+            saves_by_day = dict(
+                WishlistItem.objects.filter(
+                    product__vendor=vendor,
+                    createdAt__date__gte=start_date,
+                )
+                .annotate(day=TruncDate("createdAt"))
+                .values("day")
+                .annotate(cnt=Count("id"))
+                .values_list("day", "cnt")
+            )
+            views_by_day = dict(
+                ProductView.objects.filter(
+                    vendor=vendor,
+                    created_at__date__gte=start_date,
+                )
+                .annotate(day=TruncDate("created_at"))
+                .values("day")
+                .annotate(cnt=Count("id"))
+                .values_list("day", "cnt")
+            )
+            visits_by_day = dict(
+                StoreVisit.objects.filter(
+                    vendor=vendor,
+                    created_at__date__gte=start_date,
+                )
+                .annotate(day=TruncDate("created_at"))
+                .values("day")
+                .annotate(cnt=Count("id"))
+                .values_list("day", "cnt")
+            )
+            dm_clicks_by_day = dict(
+                InstagramDMClick.objects.filter(
+                    vendor=vendor,
+                    created_at__date__gte=start_date,
+                )
+                .annotate(day=TruncDate("created_at"))
+                .values("day")
+                .annotate(cnt=Count("id"))
+                .values_list("day", "cnt")
+            )
+            broadcast_clicks_by_day = dict(
+                BroadcastClick.objects.filter(
+                    broadcast__vendor=vendor,
+                    created_at__date__gte=start_date,
+                )
+                .annotate(day=TruncDate("created_at"))
+                .values("day")
+                .annotate(cnt=Count("id"))
+                .values_list("day", "cnt")
+            )
 
             for i in range(trends_days - 1, -1, -1):
-                day_date = now - timedelta(days=i)
+                day_date = today - timedelta(days=i)
                 day_str = day_date.strftime("%d %b")
-                factor = 0.8 + ((day_date.day * 7) % 5) * 0.1
-                views_count = int(round(daily_views_avg * factor))
-                visits_count = int(round(daily_visits_avg * factor))
-                saves_count = int(round(daily_saves_avg * factor))
-                dm_count = int(round(daily_dms_avg * factor))
+                saves_count = saves_by_day.get(day_date, 0)
+                views_count = views_by_day.get(day_date, 0)
+                visits_count = visits_by_day.get(day_date, 0)
+                clicks_count = dm_clicks_by_day.get(day_date, 0) + broadcast_clicks_by_day.get(day_date, 0)
 
                 trend_charts.append({
                     "date": day_str,
                     "raw_date": day_date.isoformat(),
                     "views": views_count,
                     "visits": visits_count,
-                    "dm_clicks": dm_count if plan_code in ["standard", "advanced"] else 0,
+                    "dm_clicks": clicks_count if plan_code in ["standard", "advanced"] else 0,
                 })
                 wishlist_additions_trend.append({
                     "date": day_str,
@@ -429,15 +512,18 @@ class VendorViewSet(viewsets.ModelViewSet):
 
         view_to_wishlist_rate = None
         if plan_code in ["standard", "advanced"]:
-            views_total = max(base_views, 1)
-            view_to_wishlist_rate = round((total_wishlist_saves / views_total) * 100, 1)
+            view_to_wishlist_rate = (
+                round((total_wishlist_saves / base_views) * 100, 1)
+                if base_views > 0
+                else 0.0
+            )
 
         wishlist_vs_dm = None
         if plan_code == "advanced":
             wishlist_vs_dm = {
                 "total_wishlist": total_wishlist_saves,
                 "total_dm_clicks": base_dm_clicks,
-                "ratio": round(total_wishlist_saves / max(base_dm_clicks, 1), 2),
+                "ratio": round(total_wishlist_saves / base_dm_clicks, 2) if base_dm_clicks > 0 else float(total_wishlist_saves),
                 "summary": (
                     "Higher Wishlist Saves than DM clicks"
                     if total_wishlist_saves >= base_dm_clicks
@@ -447,14 +533,45 @@ class VendorViewSet(viewsets.ModelViewSet):
 
         period_comparison = None
         if plan_code == "advanced":
+            from datetime import timedelta
+            from django.utils import timezone
+            comp_days = trends_days or 30
+            today = timezone.localdate()
+            curr_start = today - timedelta(days=comp_days - 1)
+            prev_end = curr_start - timedelta(days=1)
+            prev_start = prev_end - timedelta(days=comp_days - 1)
+
+            def _pct_growth(curr, prev):
+                if prev > 0:
+                    return round(((curr - prev) / prev) * 100, 1)
+                return 100.0 if curr > 0 else 0.0
+
+            curr_saves = WishlistItem.objects.filter(product__vendor=vendor, createdAt__date__gte=curr_start).count()
+            prev_saves = WishlistItem.objects.filter(product__vendor=vendor, createdAt__date__range=(prev_start, prev_end)).count()
+
+            curr_visits = StoreVisit.objects.filter(vendor=vendor, created_at__date__gte=curr_start).count()
+            prev_visits = StoreVisit.objects.filter(vendor=vendor, created_at__date__range=(prev_start, prev_end)).count()
+
+            curr_views = ProductView.objects.filter(vendor=vendor, created_at__date__gte=curr_start).count()
+            prev_views = ProductView.objects.filter(vendor=vendor, created_at__date__range=(prev_start, prev_end)).count()
+
+            curr_clicks = (
+                InstagramDMClick.objects.filter(vendor=vendor, created_at__date__gte=curr_start).count()
+                + BroadcastClick.objects.filter(broadcast__vendor=vendor, created_at__date__gte=curr_start).count()
+            )
+            prev_clicks = (
+                InstagramDMClick.objects.filter(vendor=vendor, created_at__date__range=(prev_start, prev_end)).count()
+                + BroadcastClick.objects.filter(broadcast__vendor=vendor, created_at__date__range=(prev_start, prev_end)).count()
+            )
+
             period_comparison = {
-                "visits_growth_percent": 18.4,
-                "views_growth_percent": 24.1,
-                "wishlist_growth_percent": 15.0,
-                "dm_clicks_growth_percent": 12.3,
-                "previous_period_visits": int(base_visits * 0.84),
-                "previous_period_views": int(base_views * 0.81),
-                "previous_period_saves": int(total_wishlist_saves * 0.87),
+                "visits_growth_percent": _pct_growth(curr_visits, prev_visits),
+                "views_growth_percent": _pct_growth(curr_views, prev_views),
+                "wishlist_growth_percent": _pct_growth(curr_saves, prev_saves),
+                "dm_clicks_growth_percent": _pct_growth(curr_clicks, prev_clicks),
+                "previous_period_visits": prev_visits,
+                "previous_period_views": prev_views,
+                "previous_period_saves": prev_saves,
             }
 
         response_payload = {
@@ -708,3 +825,16 @@ def public_vendor_instagram_redirect(request, store_slug):
         )
 
     return redirect(f"https://www.instagram.com/{handle}/")
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def track_vendor_visit(request, store_slug):
+    vendor = get_object_or_404(
+        Vendor,
+        store_slug=store_slug,
+        verification_status="verified",
+    )
+    viewer = request.user if request.user.is_authenticated else None
+    StoreVisit.objects.create(vendor=vendor, viewer=viewer)
+    return Response({"visits": vendor.store_visits.count()}, status=status.HTTP_201_CREATED)

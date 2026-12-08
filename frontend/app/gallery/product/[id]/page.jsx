@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
+import { useFavorites } from "@/context/FavoritesContext";
 import Link from "next/link";
 import { X, ZoomIn } from "lucide-react";
 import Navbar from "../../../components/layout/Navbar";
@@ -21,12 +23,15 @@ function getCategoryName(category) {
 
 export default function ProductDetailPage() {
   const params = useParams();
+  const router = useRouter();
+  const { isLoggedIn } = useAuth();
+  const { isFavorite, toggleFavorite: toggleContextFavorite } = useFavorites();
   
 
   const [product, setProduct] = useState(null);
 const [loading, setLoading] = useState(true);
 
-  const [favorite, setFavorite] = useState(false);
+  const favorite = product ? isFavorite(product.id) : false;
   const [quantity, setQuantity] = useState(1);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -54,7 +59,7 @@ const [loading, setLoading] = useState(true);
       const favorites = JSON.parse(
         localStorage.getItem("galleryFavorites") || "[]"
       );
-      setFavorite(favorites.includes(product.id));
+      // synced via FavoritesContext
     }
   }, [product]);
 
@@ -70,7 +75,7 @@ const [loading, setLoading] = useState(true);
         const res = await fetch(url, { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
-          setProduct(data);
+          setProduct(data); if (data?.id) fetch(`${API_BASE_URL}/api/products/${data.id}/track-view/`, { method: "POST" }).catch(() => {});
           setLoading(false);
           return;
         }
@@ -82,7 +87,16 @@ const [loading, setLoading] = useState(true);
     setLoading(false);
   }
 
-  function toggleFavorite() {
+  async function toggleFavorite() {
+    if (!product) return;
+    if (!isLoggedIn) {
+      router.push("/login");
+      return;
+    }
+    await toggleContextFavorite(product);
+  }
+
+  function _unusedLegacyToggle() {
     if (!product) return;
     let favorites = JSON.parse(
       localStorage.getItem("galleryFavorites") || "[]"
@@ -90,10 +104,10 @@ const [loading, setLoading] = useState(true);
 
     if (favorites.includes(product.id)) {
       favorites = favorites.filter((id) => id !== product.id);
-      setFavorite(false);
+      // legacy noop
     } else {
       favorites.push(product.id);
-      setFavorite(true);
+      // legacy noop
     }
 
     localStorage.setItem("galleryFavorites", JSON.stringify(favorites));
@@ -163,7 +177,14 @@ const [loading, setLoading] = useState(true);
     (typeof product.vendor === "object" && product.vendor?.instagram_handle) ||
     vendorName.toLowerCase().replace(/\s+/g, "");
 
-  const vendorFollowers = product.followers || "14.2k";
+  const vendorFollowers = product.followers ?? 0;
+  const vendorVerified =
+    product.vendor_verified ??
+    (typeof product.vendor === "object" && product.vendor?.verification_status === "verified");
+  const vendorSlug =
+    product.vendor_slug ||
+    (typeof product.vendor === "object" && product.vendor?.store_slug) ||
+    "";
 
   const tags = [
     categoryName.toLowerCase(),
@@ -319,6 +340,7 @@ const [loading, setLoading] = useState(true);
                 }
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => fetch(`${API_BASE_URL}/api/products/${product.id}/track-dm-click/`, { method: "POST", keepalive: true }).catch(() => {})}
                 className="flex-1 sm:flex-initial sm:px-8 py-3.5 bg-gradient-to-r from-orange-500 via-orange-600 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-bold rounded-2xl text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 text-center"
               >
                 <span>🛍️</span>

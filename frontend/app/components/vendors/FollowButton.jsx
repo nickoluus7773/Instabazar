@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { followVendor, unfollowVendor } from "@/lib/followApi";
 
-export default function FollowButton({ vendor }) {
+export default function FollowButton({ vendor, onFollowChange }) {
   const { isLoggedIn, isVendor, roleResolved } = useAuth();
   const [following, setFollowing] = useState(Boolean(vendor?.is_following));
   const [busy, setBusy] = useState(false);
@@ -20,7 +20,9 @@ export default function FollowButton({ vendor }) {
       const token = localStorage.getItem("accessToken");
       if (following) await unfollowVendor(token, vendor.id);
       else await followVendor(token, vendor.id);
-      setFollowing(!following);
+      const nextFollowing = !following;
+      setFollowing(nextFollowing);
+      onFollowChange?.(nextFollowing);
     } catch (cause) {
       setError(cause.message || "Could not update follow status.");
     } finally {

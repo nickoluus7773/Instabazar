@@ -155,3 +155,32 @@ class VendorFollow(models.Model):
             )
         ]
         ordering = ["-created_at"]
+
+
+class ProductView(models.Model):
+    vendor = models.ForeignKey(Vendor, on_delete=models.CASCADE, related_name="product_views")
+    product = models.ForeignKey("products.Product", on_delete=models.CASCADE, related_name="product_views")
+    viewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["vendor", "created_at"]), models.Index(fields=["product", "created_at"])]
+
+
+class StoreVisit(models.Model):
+    vendor = models.ForeignKey(Vendor, on_delete=models.CASCADE, related_name="store_visits")
+    viewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["vendor", "created_at"])]
+
+
+class InstagramDMClick(models.Model):
+    vendor = models.ForeignKey(Vendor, on_delete=models.CASCADE, related_name="dm_clicks")
+    product = models.ForeignKey("products.Product", on_delete=models.CASCADE, related_name="dm_clicks", null=True, blank=True)
+    viewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["vendor", "created_at"])]

@@ -13,10 +13,33 @@ class ProductSerializer(serializers.ModelSerializer):
     )
 
     vendor = serializers.StringRelatedField(read_only=True)
+    followers = serializers.SerializerMethodField()
+    views_count = serializers.SerializerMethodField()
+    vendor_slug = serializers.SerializerMethodField()
+    instagram_handle = serializers.SerializerMethodField()
+    vendor_verified = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
         fields = "__all__"
+
+    def get_views_count(self, obj):
+        return obj.product_views.count()
+
+    def get_followers(self, obj):
+        from vendor.models import VendorFollow
+        return VendorFollow.objects.filter(
+            vendor=obj.vendor, customer__vendor_profile__isnull=True
+        ).count()
+
+    def get_vendor_slug(self, obj):
+        return obj.vendor.store_slug if obj.vendor_id else None
+
+    def get_instagram_handle(self, obj):
+        return obj.vendor.instagram_handle if obj.vendor_id else None
+
+    def get_vendor_verified(self, obj):
+        return bool(obj.vendor_id and obj.vendor.verification_status == "verified")
 
     def validate_instagram_post_url(self, value):
         if not value:

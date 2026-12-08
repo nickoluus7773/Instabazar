@@ -92,7 +92,7 @@ class VendorProductSerializer(serializers.ModelSerializer):
         return obj.is_active
 
     def get_views_count(self, obj):
-        return 0
+        return obj.product_views.count()
 
 
 class VendorDetailSerializer(serializers.ModelSerializer):
