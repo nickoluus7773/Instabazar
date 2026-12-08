@@ -10,6 +10,7 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import API_BASE_URL from "@/lib/api";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -46,7 +47,7 @@ export default function ProfilePage() {
         return;
       }
 
-      const res = await axios.get("http://127.0.0.1:8000/api/profile/", {
+      const res = await axios.get(`${API_BASE_URL}/api/profile/`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },

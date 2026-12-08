@@ -17,6 +17,7 @@ export default function FeaturedProducts() {
 
   async function fetchLiveProducts() {
     const urlsToTry = [
+      `${API_BASE_URL}/api/products/`,
       "/api/products/",
       "http://127.0.0.1:8000/api/products/",
       "http://localhost:8000/api/products/",

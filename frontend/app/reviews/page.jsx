@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRef } from "react";
 import { FiInfo } from "react-icons/fi";
 import Navbar from "../components/layout/Navbar";
+import API_BASE_URL from "@/lib/api";
 export default function CommunityPage() {
   const [reviews, setReviews] = useState([]);
   const [message, setMessage] = useState("");
@@ -19,7 +20,7 @@ export default function CommunityPage() {
       const token = localStorage.getItem("accessToken");
       console.log(token);
 
-      const res = await fetch("http://127.0.0.1:8000/api/me/", {
+      const res = await fetch(`${API_BASE_URL}/api/me/`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -34,7 +35,7 @@ export default function CommunityPage() {
   }, []);
   const fetchReviews = async () => {
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/reviews/");
+      const response = await fetch(`${API_BASE_URL}/api/reviews/`);
       const data = await response.json();
       setReviews(data);
     } catch (error) {
@@ -64,7 +65,7 @@ export default function CommunityPage() {
       }, 1000);
       const token = localStorage.getItem("accessToken");
 
-      const response = await fetch("http://127.0.0.1:8000/api/reviews/", {
+      const response = await fetch(`${API_BASE_URL}/api/reviews/`, {
         method: "POST",
 
         headers: {

@@ -28,6 +28,20 @@ export function getImageUrl(image, fallback = "/images/heroimg1.png") {
     return `/${image}`;
   }
 
+  // Full HTTP/HTTPS URLs: rewrite localhost media to /images/, keep live URLs intact
+  if (image.startsWith("http://") || image.startsWith("https://")) {
+    if (
+      image.includes("127.0.0.1:8000") ||
+      image.includes("localhost:8000")
+    ) {
+      const filename = image.split("/").filter(Boolean).pop();
+      if (filename) {
+        return `/images/${filename}`;
+      }
+    }
+    return image;
+  }
+
   // Django media paths or product paths: /media/products/xxx.jpg or /products/xxx.jpg
   if (
     image.includes("/products/") ||
@@ -38,22 +52,6 @@ export function getImageUrl(image, fallback = "/images/heroimg1.png") {
     if (filename) {
       return `/images/${filename}`;
     }
-  }
-
-  // External full URLs that are localhost Django media
-  if (image.startsWith("http://") || image.startsWith("https://")) {
-    if (
-      image.includes(":8000/media/") ||
-      image.includes("127.0.0.1:8000") ||
-      image.includes("localhost:8000")
-    ) {
-      const filename = image.split("/").filter(Boolean).pop();
-      if (filename) {
-        return `/images/${filename}`;
-      }
-    }
-    // Genuine external URLs (e.g. Unsplash)
-    return image;
   }
 
   // Plain filename
