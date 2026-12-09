@@ -282,7 +282,7 @@
       <>
         <Navbar />
 
-        <main className="min-h-screen bg-[#FBFBFC]">
+        <main className="min-h-screen bg-[#F5F1E8]">
           {/* Header Banner */}
           <section className="relative overflow-hidden bg-slate-950 text-white">
             <div className="absolute -right-28 -top-36 h-96 w-96 rounded-full bg-fuchsia-500/20 blur-3xl pointer-events-none" />

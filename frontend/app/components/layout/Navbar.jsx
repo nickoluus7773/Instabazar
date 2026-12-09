@@ -96,7 +96,6 @@ export default function Navbar() {
                 : "text-white hover:text-[#F5AE30]"
                 }`}
             >
-              <Heart size={17} />
               Wishlist
               {favorites.length > 0 && (
                 <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#F5AE30] px-1 text-xs font-bold text-[#081225]">
@@ -109,7 +108,8 @@ export default function Navbar() {
           {isLoggedIn && roleResolved && !isVendor && (
             <Link href="/feed" aria-current={isActive("/feed") ? "page" : undefined}
               className={`relative flex items-center gap-2 py-2 transition-colors ${isActive("/feed") ? "text-[#F5AE30]" : "text-white hover:text-[#F5AE30]"}`}>
-              <Rss size={16} /> Following Feed
+             
+              Following Feed
             </Link>
           )}
 
@@ -117,7 +117,8 @@ export default function Navbar() {
             <div className="relative">
               <button type="button" onClick={() => setNotificationsOpen((open) => !open)} aria-expanded={notificationsOpen}
                 className={`relative flex items-center gap-2 py-2 transition-colors ${isActive("/broadcasts") ? "text-[#F5AE30]" : "text-white hover:text-[#F5AE30]"}`}>
-                <Bell size={16} /> Broadcasts
+                
+                 Broadcasts
                 {unreadBroadcasts > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#F5AE30] px-1 text-xs font-bold text-[#081225]">{unreadBroadcasts}</span>}
               </button>
               {notificationsOpen && <div className="absolute right-0 top-12 z-50 w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-xl">
@@ -241,7 +242,6 @@ export default function Navbar() {
                     : "border-transparent text-white hover:bg-white/10"
                   }`}
               >
-                <Heart size={17} />
                 Wishlist
                 {favorites.length > 0 && (
                   <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#F5AE30] px-1 text-xs font-bold text-[#081225]">
@@ -254,13 +254,13 @@ export default function Navbar() {
             {isLoggedIn && roleResolved && !isVendor && (
               <Link href="/feed" onClick={() => setMobileMenuOpen(false)}
                 className={`flex items-center gap-2 rounded-lg px-3 py-2.5 border-l-2 transition-colors ${isActive("/feed") ? "border-[#F5AE30] bg-white/10 text-[#F5AE30]" : "border-transparent text-white hover:bg-white/10"}`}>
-                <Rss size={16} /> Following Feed
+                 Following Feed
               </Link>
             )}
 
             {isLoggedIn && roleResolved && !isVendor && (
               <Link href="/broadcasts" onClick={() => setMobileMenuOpen(false)} className={`flex items-center gap-2 rounded-lg px-3 py-2.5 border-l-2 transition-colors ${isActive("/broadcasts") ? "border-[#F5AE30] bg-white/10 text-[#F5AE30]" : "border-transparent text-white hover:bg-white/10"}`}>
-                <Bell size={16} /> Broadcasts
+                Broadcasts
                 {unreadBroadcasts > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#F5AE30] px-1 text-xs font-bold text-[#081225]">{unreadBroadcasts}</span>}
               </Link>
             )}
