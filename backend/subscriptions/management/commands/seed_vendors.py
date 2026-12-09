@@ -448,7 +448,7 @@ class Command(BaseCommand):
                         "category": cat,
                         "is_active": True,
                         "productImage": f"products/{filename}",
-                        "instagram_post_url": f"https://www.instagram.com/{conf['handle']}/",
+                        "instagram_post_url": "",
                     },
                 )
                 total_seeded_products += 1
