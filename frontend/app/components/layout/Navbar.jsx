@@ -59,8 +59,9 @@ export default function Navbar() {
     <header className="bg-[#081225] border-b border-white/10 shadow-sm sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
         <Link href="/" className="text-3xl font-bold">
-          <span className="text-white">Insta</span>
-          <span className="text-[#F5AE30]">Bazaar</span>
+          <h3 className="text-2xl font-bold tracking-tight text-white">
+              Insta<span className="text-[#E6BD70]">Bazaar.</span>
+            </h3>
         </Link>
 
 

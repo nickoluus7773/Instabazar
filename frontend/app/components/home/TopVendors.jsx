@@ -1,85 +1,113 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getPublicVendors } from "@/lib/vendorApi";
-import { getLocalVendorImage } from "@/app/data/vendorImages";
 
 export default function TopVendors() {
-  const [vendors, setVendors] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    getPublicVendors()
-      .then((data) => {
-        if (cancelled) return;
-        const sorted = [...(Array.isArray(data) ? data : [])].sort(
-          (a, b) =>
-            Number(b.follower_count || 0) - Number(a.follower_count || 0) ||
-            Number(b.product_count || 0) - Number(a.product_count || 0)
-        );
-        setVendors(sorted.slice(0, 4));
-      })
-      .catch(() => {
-        if (!cancelled) setVendors([]);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const vendors = [
+    {
+      id: 1,
+      name: "Urban Picks",
+      username: "@urban_picks",
+      products: 24,
+      badge: true,
+      category: "Fashion & Lifestyle",
+    },
+    {
+      id: 2,
+      name: "Vintage Vibes",
+      username: "@vintage_vibes",
+      products: 18,
+      badge: false,
+      category: "Vintage Collection",
+    },
+    {
+      id: 3,
+      name: "Craft Corner",
+      username: "@craft_corner",
+      products: 31,
+      badge: true,
+      category: "Handcrafted Goods",
+    },
+    {
+      id: 4,
+      name: "Thrift Queen",
+      username: "@thrift_queen",
+      products: 15,
+      badge: false,
+      category: "Thrift & Fashion",
+    },
+  ];
 
   return (
-    <section className="bg-[#081225] max-w-8xl mx-auto px-6 py-20">
-      <div className="text-center mb-12">
-        <h2 className="text-[#F5AE30] text-3xl font-bold">Top Vendors</h2>
-        <p className="text-gray-400 mt-2">Trusted sellers from our community</p>
-      </div>
+    <section className="bg-[#F5F1E8] py-24">
+      <div className="max-w-7xl mx-auto px-6 lg:px-8">
 
-      {loading ? (
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {[1, 2, 3, 4].map((item) => (
-            <div key={item} className="h-52 animate-pulse rounded-3xl bg-white/10" />
-          ))}
+        <div className="flex flex-col md:flex-row justify-between md:items-end gap-5 mb-12">
+          <div>
+            <p className="text-xs font-bold tracking-[0.25em] uppercase text-[#B68A35]">
+              Meet the creators
+            </p>
+
+            <h2 className="text-3xl md:text-4xl font-bold text-[#081225] mt-3">
+              The people behind the products.
+            </h2>
+
+            <p className="text-[#87909D] mt-3 max-w-xl">
+              Discover independent sellers, explore their collections and
+              connect with the creators you love.
+            </p>
+          </div>
+
+          <Link
+            href="/vendors"
+            className="font-semibold text-[#081225] hover:text-[#B68A35] transition"
+          >
+            Explore vendors →
+          </Link>
         </div>
-      ) : vendors.length === 0 ? (
-        <p className="text-center text-gray-400 text-sm">No verified vendors yet.</p>
-      ) : (
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {vendors.map((vendor) => {
-            const name = vendor.business_name || "Store";
-            const handle = (vendor.instagram_handle || vendor.store_slug || "").replace(/^@/, "");
-            const imgSrc = getLocalVendorImage(vendor) || vendor.logo_url;
 
-            return (
-              <Link
-                key={vendor.id}
-                href={`/vendors/${vendor.store_slug}`}
-                className="bg-white rounded-3xl p-6 text-center shadow-sm hover:shadow-xl hover:-translate-y-1 transition block"
-              >
-                <div className="w-16 h-16 mx-auto rounded-full bg-purple-100 overflow-hidden flex items-center justify-center text-2xl font-bold text-purple-600">
-                  {imgSrc ? (
-                    <img src={imgSrc} alt={name} className="w-full h-full object-cover" />
-                  ) : (
-                    name.charAt(0).toUpperCase()
-                  )}
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {vendors.map((vendor) => (
+            <div
+              key={vendor.id}
+              className="bg-white rounded-2xl p-7 border border-[#ECE5D9] hover:-translate-y-2 hover:shadow-xl hover:shadow-[#081225]/5 transition-all duration-300"
+            >
+              <div className="flex justify-between items-start">
+                <div className="w-16 h-16 rounded-2xl bg-[#081225] text-[#E6BD70] flex items-center justify-center text-2xl font-bold">
+                  {vendor.name.charAt(0)}
                 </div>
 
-                <h3 className="mt-4 font-bold text-lg text-slate-900 line-clamp-1">{name}</h3>
+                {vendor.badge && (
+                  <span className="text-xs font-semibold bg-[#F5F1E8] text-[#9A752E] px-3 py-1.5 rounded-full">
+                    Verified
+                  </span>
+                )}
+              </div>
 
-                {handle && <p className="text-gray-500 text-sm">@{handle}</p>}
+              <h3 className="text-xl font-bold text-[#081225] mt-6">
+                {vendor.name}
+              </h3>
 
-                <p className="mt-2 text-sm text-gray-600">
-                  {vendor.product_count ?? 0} Products • {vendor.follower_count ?? 0} Followers
-                </p>
-              </Link>
-            );
-          })}
+              <p className="text-sm text-[#87909D] mt-1">
+                {vendor.username}
+              </p>
+
+              <p className="text-sm text-[#B68A35] font-medium mt-4">
+                {vendor.category}
+              </p>
+
+              <div className="border-t border-[#EEEAE2] mt-5 pt-4 flex justify-between items-center">
+                <span className="text-sm text-[#87909D]">
+                  {vendor.products} Products
+                </span>
+
+                <span className="text-[#081225] font-semibold text-sm">
+                  Creator <span className="ml-1">↗</span>
+                </span>
+              </div>
+            </div>
+          ))}
         </div>
-      )}
+
+      </div>
     </section>
   );
 }
