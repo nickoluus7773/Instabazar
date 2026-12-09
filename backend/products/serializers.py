@@ -1,4 +1,5 @@
 
+from django.db.models import Count
 from rest_framework import serializers
 from urllib.parse import urlparse
 
@@ -18,6 +19,8 @@ class ProductSerializer(serializers.ModelSerializer):
     vendor_slug = serializers.SerializerMethodField()
     instagram_handle = serializers.SerializerMethodField()
     vendor_verified = serializers.SerializerMethodField()
+    wishlist_count = serializers.SerializerMethodField()
+    bazaar_choice = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -25,6 +28,41 @@ class ProductSerializer(serializers.ModelSerializer):
 
     def get_views_count(self, obj):
         return obj.product_views.count()
+
+    def get_wishlist_count(self, obj):
+        return obj.wishlist_items.count()
+
+    def get_bazaar_choice(self, obj):
+        """Highlight the most engaged active product for Advanced vendors."""
+        from subscriptions.models import SubscriptionPlan
+        from subscriptions.services import get_effective_plan
+
+        if not obj.vendor_id:
+            return False
+
+        plan = get_effective_plan(obj.vendor)
+        if (
+            plan.code != SubscriptionPlan.PlanCode.ADVANCED
+            or not plan.bazaar_choice
+            or not obj.is_active
+        ):
+            return False
+
+        products = obj.vendor.products.filter(is_active=True).annotate(
+            engagement_views=Count("product_views", distinct=True),
+            engagement_wishlists=Count("wishlist_items", distinct=True),
+        )
+        scores = [
+            (product.engagement_views + product.engagement_wishlists, product.pk)
+            for product in products
+        ]
+        if not scores:
+            return False
+        highest = max(score for score, _ in scores)
+        return highest > 0 and any(
+            product_id == obj.pk and score == highest
+            for score, product_id in scores
+        )
 
     def get_followers(self, obj):
         from vendor.models import VendorFollow

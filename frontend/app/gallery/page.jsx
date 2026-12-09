@@ -98,6 +98,11 @@
                 {product.productCondition}
               </span>
             )}
+            {product.bazaar_choice && (
+              <span className="absolute bottom-3.5 left-3.5 rounded-full bg-amber-400 px-3 py-1 text-[11px] font-extrabold text-slate-950 shadow-md">
+                Bazaar Choice
+              </span>
+            )}
           </div>
 
           {/* Card Content */}
