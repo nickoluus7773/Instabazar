@@ -334,7 +334,7 @@ export default function EditProduct() {
                         </label>
                         <input
                           id="instagram_post_url"
-                          type="url"
+                          type="text"
                           name="instagram_post_url"
                           value={formData.instagram_post_url}
                           onChange={handleChange}
@@ -466,7 +466,7 @@ export default function EditProduct() {
                       </label>
                       <input
                         id="image_url"
-                        type="url"
+                        type="text"
                         name="image_url"
                         value={formData.image_url}
                         onChange={handleChange}

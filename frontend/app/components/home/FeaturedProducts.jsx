@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getImageUrl } from "@/lib/imageHelper";
+import API_BASE_URL from "@/lib/api";
 
 function getRandomItems(array, n = 4) {
   if (!array || array.length === 0) return [];
@@ -17,6 +18,7 @@ export default function FeaturedProducts() {
 
   async function fetchLiveProducts() {
     const urlsToTry = [
+      `${API_BASE_URL}/api/products/`,
       "/api/products/",
       "http://127.0.0.1:8000/api/products/",
       "http://localhost:8000/api/products/",

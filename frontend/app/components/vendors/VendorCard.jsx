@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowUpRight, BadgeCheck, MapPin, Package, Users } from "lucide-react";
 import { getLocalVendorImage } from "@/app/data/vendorImages";
 import FollowButton from "@/app/components/vendors/FollowButton";
@@ -15,6 +16,7 @@ const fallbackColors = [
 ];
 
 export default function VendorCard({ vendor, index = 0 }) {
+  const router = useRouter();
   const { isLoggedIn, isVendor, roleResolved } = useAuth();
   const [imageFailed, setImageFailed] = useState(false);
   const [followerCount, setFollowerCount] = useState(Number(vendor.follower_count ?? 0));
@@ -24,7 +26,10 @@ export default function VendorCard({ vendor, index = 0 }) {
   const showFollow = isLoggedIn && roleResolved && !isVendor && vendor.follow_eligible;
 
   return (
-    <article className="group flex flex-col h-full overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white shadow-[0_12px_35px_rgba(15,23,42,0.06)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_45px_rgba(15,23,42,0.12)]">
+    <article
+      onClick={() => router.push(`/vendors/${vendor.store_slug}`)}
+      className="group cursor-pointer flex flex-col h-full overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white shadow-[0_12px_35px_rgba(15,23,42,0.06)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_45px_rgba(15,23,42,0.12)]"
+    >
       {/* Storefront Cover Header */}
       <div className={`relative h-52 shrink-0 overflow-hidden bg-gradient-to-br ${fallbackClass}`}>
         {imageSource && !imageFailed ? (
@@ -90,12 +95,14 @@ export default function VendorCard({ vendor, index = 0 }) {
               Explore shop <ArrowUpRight size={16} />
             </Link>
             {showFollow && (
-              <FollowButton
-                vendor={vendor}
-                onFollowChange={(nextFollowing) =>
-                  setFollowerCount((c) => Math.max(0, c + (nextFollowing ? 1 : -1)))
-                }
-              />
+              <div onClick={(e) => e.stopPropagation()}>
+                <FollowButton
+                  vendor={vendor}
+                  onFollowChange={(nextFollowing) =>
+                    setFollowerCount((c) => Math.max(0, c + (nextFollowing ? 1 : -1)))
+                  }
+                />
+              </div>
             )}
           </div>
         </div>

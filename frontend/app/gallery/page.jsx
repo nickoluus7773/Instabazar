@@ -142,6 +142,7 @@
     const [priceRange, setPriceRange] = useState("all");
     const [selectedCondition, setSelectedCondition] = useState("all");
     const [sortBy, setSortBy] = useState("default");
+    const [loading, setLoading] = useState(true);
     const [isLiveApi, setIsLiveApi] = useState(false);
 
     useEffect(() => {
@@ -149,6 +150,8 @@
     }, []);
 
     async function fetchLiveProducts() {
+      setLoading(true);
+      try {
       const urlsToTry = [
         `${API_BASE_URL}/api/products/`,
         "/api/products/",
@@ -184,6 +187,9 @@
       }
 
       setIsLiveApi(false);
+      } finally {
+        setLoading(false);
+      }
     }
 
     // Extract unique category names safely
@@ -400,7 +406,24 @@
                 </div>
 
                 {/* Product Grid with proper gap and responsive columns */}
-                {filteredProducts.length === 0 ? (
+                {loading ? (
+                  <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+                    {[1, 2, 3, 4, 5, 6].map((item) => (
+                      <div key={item} className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs animate-pulse">
+                        <div className="aspect-square w-full bg-slate-200" />
+                        <div className="p-5 space-y-3">
+                          <div className="h-3 w-1/3 rounded bg-slate-200" />
+                          <div className="h-5 w-4/5 rounded bg-slate-200" />
+                          <div className="h-3 w-full rounded bg-slate-100" />
+                          <div className="pt-3 border-t border-slate-100 flex justify-between items-center">
+                            <div className="h-6 w-20 rounded bg-slate-200" />
+                            <div className="h-8 w-16 rounded-xl bg-slate-200" />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : filteredProducts.length === 0 ? (
                   <div className="text-center py-20 px-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs flex flex-col items-center justify-center">
                     <h3 className="text-xl font-bold text-slate-900">No Products Found</h3>
                     <p className="text-slate-500 text-sm mt-1 max-w-md">
